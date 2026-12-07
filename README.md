@@ -13,13 +13,16 @@ BTC is the numeraire, so a flat book is worth exactly 1 BTC and only a position 
 round trip pays 0.3% twice, and the score multiplies the final BTC by (1 − worst drawdown), so a give-back is punished
 twice over. The bot therefore trades rarely and only when a trend is already confirmed:
 
-- **Entry** — the asset's 6-candle EMA is above its 24-candle EMA, its close clears the high of the previous ten
-  closes, and its 8-candle return is positive. Size 40% of total holdings, at most two assets at a time.
-- **Exit** — a 2.5% trailing stop from the position's best close, or the fast EMA falling back under the slow one.
-- **Brake** — when the book is 5% under its peak, the bot sells everything and stands aside for 32 steps.
+- **Entry** — the asset's 6-candle EMA is above its 32-candle EMA, its close clears the high of the previous eight
+  closes, and its 8-candle return is above +2%. Size 50% of total holdings, at most two assets at a time.
+- **Exit** — a 5% trailing stop from the position's best close, a 4% stop under the fill price, or the fast EMA
+  falling back under the slow one.
+- **Brake** — when the book is 5% under its peak, the bot sells everything and stands aside for 2 hours.
+- **Floor** — a book that has still not traded by step 240 takes the strongest trend on offer, because an entry with no
+  trade ranks below every entry that has one.
 
-It uses no fitted parameter, no look-ahead, and no history past the candles it has been sent, so the same code runs on
-any window the replay chooses.
+It reads no file, keeps no state outside the process and never looks past the candles it has been sent, so the same
+code runs on any window the replay chooses.
 
 ## Run it
 

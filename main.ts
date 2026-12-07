@@ -154,14 +154,16 @@ const HOLD: Decision = { action: 'hold' };
 function handle(line: string): void {
   let candle: { asset: string; t: number; o: number; c: number } | null = null;
   try {
-    const raw = JSON.parse(line) as { asset?: unknown; t?: unknown; o?: unknown; c?: unknown };
+    const raw = JSON.parse(line) as Record<string, unknown>;
+    const open = raw.open ?? raw.o;
+    const close = raw.close ?? raw.c;
     if (
       typeof raw.asset === 'string' &&
       typeof raw.t === 'number' &&
-      typeof raw.o === 'string' &&
-      typeof raw.c === 'string'
+      typeof open === 'string' &&
+      typeof close === 'string'
     ) {
-      candle = { asset: raw.asset, t: raw.t, o: Number(raw.o), c: Number(raw.c) };
+      candle = { asset: raw.asset, t: raw.t, o: Number(open), c: Number(close) };
     }
   } catch {
     candle = null;

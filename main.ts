@@ -16,11 +16,11 @@ const FEE_NUM = 9970n; // 0.3% each way
 const FEE_DEN = 10000n;
 
 const WARMUP = 32; // candles of history before the first entry
-const BREAKOUT = 20; // a breakout clears the high of the previous 20 closes
+const BREAKOUT = 10; // a breakout clears the high of the previous 20 closes
 const FAST = 6;
 const SLOW = 24;
-const TRAIL = 0.03; // trailing stop from the position's best close
-const MIN_MOMENTUM = 0.002; // 8-candle return the entry must beat
+const TRAIL = 0.025; // trailing stop from the position's best close
+const MIN_MOMENTUM = 0.0; // the 8-candle return the entry must beat (a flat tape is enough with a breakout)
 const ENTRY_PCT = 40; // of total holdings, whole number 20..100
 const MAX_POSITIONS = 2;
 const BRAKE = 0.05; // portfolio give-back that stands the bot aside

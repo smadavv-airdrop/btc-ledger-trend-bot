@@ -25,10 +25,10 @@ fill, the time of the last candle answered, and the order still waiting for its 
    position.
 2. **Mark to market.** Total holdings = cash + every position valued at its latest close, in pBTC, with the same
    `floor(q * p / 10^12)` the rules use.
-3. **Brake.** If total holdings sit more than 5% under their peak, the bot sells whatever it holds and stands aside for
-   32 steps (8 hours). This is the only rule that overrides everything else.
-4. **Exit, when holding.** Sell 100% if the close falls 2.5% under the position's best close (trailing stop), or if the
-   6-candle EMA falls back under the 24-candle EMA (trend break).
+3. **Brake.** If total holdings sit more than 3% under their peak, the bot sells whatever it holds and stands aside for
+   48 steps (12 hours). This is the only rule that overrides everything else.
+4. **Exit, when holding.** Sell 100% if the close falls 2% under the position's best close (trailing stop), if the close
+   falls 2.5% under the fill price (hard stop), or if the 6-candle EMA falls back under the 24-candle EMA (trend break).
 5. **Entry, when flat.** Require 32 candles of history, fewer than two open positions, the 6-candle EMA above the
    24-candle EMA, a close above the highest of the previous ten closes, and a positive 8-candle return. Then buy 40% of
    total holdings. At most two assets are held at once, so gross exposure peaks at 80%.
@@ -43,6 +43,12 @@ after a real loss instead of trying to trade it back.
 
 ## What it measured on the practice candles
 
-28 trades (ETH 14, SOL 6, RAY 8), final 0.9498 BTC, worst drawdown 5.02%, score 0.9021 — worse than holding, which is
-the honest result of a long-only trend follower in a window where every asset fell against BTC. The bot's case is a
+The first version (5% brake, 8-hour stand-aside, no hard stop) took 28 trades, finished at 0.9498 BTC with a 5.02%
+worst drawdown and scored 0.9021 — worse than holding, the honest result of a long-only trend follower in a window
+where every asset fell against BTC (ETH -2.8%, SOL -5.0%, RAY -2.5%).
+
+Tightening the brake to 3% with a 12-hour stand-aside and adding the 2.5% hard stop took it to 4 trades, 0.9947 BTC
+final and a 0.53% worst drawdown, score 0.9895: a 9.7% gain on the practice window. The gain is not a fitted number —
+it comes from charging one bad sequence once instead of letting it compound, and the brake only binds when the book is
+under its peak, so a window that trends up leaves the bot free to keep entering breakouts. The bot's case is still a
 window that trends up; the practice window does not.

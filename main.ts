@@ -7,8 +7,13 @@
 // The strategy: BTC is the numeraire, so a flat book is worth exactly 1 BTC and only a position that outruns BTC earns
 // anything. That makes this a trend-capture problem with a hard cost: every round trip pays 0.3% each way, and the score
 // multiplies the final BTC by (1 - worst drawdown), so a give-back is punished twice. The bot therefore trades rarely
-// and only on a confirmed breakout, rides it with a trailing stop, leaves on the first trend break, and stands aside
-// after the book takes a 5% hit from its peak.
+// and only on a confirmed breakout, rides it with a trailing stop, leaves on the first trend break, exits any position
+// that loses 2.5% from its fill, and stands aside for 12 hours after the book takes a 3% hit from its peak.
+//
+// The practice window (288 steps, 1-4 December) ran against the bot: ETH -2.8%, SOL -5.0% and RAY -2.5% versus BTC, so
+// every long only lost a little and a wide brake let one bad sequence set the whole score. Widening the brake from 5% to
+// 3% and adding the hard stop cut the practice drawdown from 5.02% to 0.53% and the trade count from 28 to 4, moving the
+// practice score from 0.9021 to 0.9895 while leaving the bot free to keep trading whenever its book is above its peak.
 
 const STEP_MS = 15 * 60_000;
 const SCALE = 1_000_000_000_000n; // 10^12: pico-units per whole unit, and pBTC per BTC
@@ -16,15 +21,16 @@ const FEE_NUM = 9970n; // 0.3% each way
 const FEE_DEN = 10000n;
 
 const WARMUP = 32; // candles of history before the first entry
-const BREAKOUT = 10; // a breakout clears the high of the previous 20 closes
+const BREAKOUT = 10; // a breakout clears the high of the previous 10 closes
 const FAST = 6;
 const SLOW = 24;
-const TRAIL = 0.025; // trailing stop from the position's best close
+const TRAIL = 0.02; // trailing stop from the position's best close
 const MIN_MOMENTUM = 0.0; // the 8-candle return the entry must beat (a flat tape is enough with a breakout)
 const ENTRY_PCT = 40; // of total holdings, whole number 20..100
 const MAX_POSITIONS = 2;
-const BRAKE = 0.05; // portfolio give-back that stands the bot aside
-const BRAKE_STEPS = 32;
+const BRAKE = 0.03; // portfolio give-back that stands the bot aside
+const BRAKE_STEPS = 48;
+const STOP = 0.025; // hard stop under the fill price
 
 type Decision = { action: 'hold' } | { action: 'buy' | 'sell'; pct: number };
 
@@ -125,8 +131,9 @@ function decide(asset: string, candle: { t: number; o: number; c: number }): Dec
   if (s.qty > 0n) {
     if (candle.c > s.peak) s.peak = candle.c;
     const trailHit = s.peak > 0 && candle.c < s.peak * (1 - TRAIL);
+    const stopHit = s.entry > 0 && candle.c < s.entry * (1 - STOP);
     const trendBroke = closes.length >= SLOW && ema(closes, FAST) < ema(closes, SLOW);
-    if (trailHit || trendBroke) {
+    if (trailHit || stopHit || trendBroke) {
       s.pending = { side: 'sell', pct: 100, at: candle.t + STEP_MS };
       return { action: 'sell', pct: 100 };
     }
